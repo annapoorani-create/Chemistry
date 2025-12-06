@@ -1,1 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crossword Constructor</title>
+  <style>
+    :root {
+      --accent: #1b6cf0;
+      --grid-border: #cbd5e1;
+      --muted: #475569;
+      --bg: #f8fafc;
+    }
 
+    * {
+      box-sizing: border-box;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: #0f172a;
+    }
+
+    header {
+      background: white;
+      padding: 1.5rem 2rem;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    header h1 {
+      margin: 0 0 0.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 720px;
+    }
+
+    main {
+      padding: 1.5rem 2rem 3rem;
+      display: grid;
+      grid-template-columns: 2fr 1.2fr;
+      gap: 1.5rem;
+    }
+
+    .panel {
+      background: white;
+      border-radius: 14px;
+      padding: 1rem 1.25rem 1.25rem;
+      box-shadow: 0 12px 35px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e2e8f0;
+    }
+
+    h2 {
+      margin: 0 0 0.5rem;
+      letter-spacing: -0.01em;
+    }
+
+    h3 {
+      margin: 1rem 0 0.25rem;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 0.75rem 1rem;
+      align-items: end;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 0.2rem;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 0.55rem 0.65rem;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.95rem;
+      transition: border-color 0.15s ease;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(27, 108, 240, 0.16);
+    }
+
+    button {
+      background: var(--accent);
+      border: none;
+      color: white;
+      padding: 0.6rem 0.85rem;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      box-shadow: 0 10px 25px rgba(27, 108, 240, 0.25);
+    }
+
+    button.secondary {
+      background: #0f172a;
+    }
+
+    button.ghost {
+      background: transparent;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      box-shadow: none;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 32px rgba(27, 108, 240, 0.28);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    table {
+      border-collapse: collapse;
+      margin-top: 1rem;
+      width: 100%;
+      table-layout: fixed;
+    }
+
+    td {
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--grid-border);
+      text-align: center;
+      background: white;
+      position: relative;
+      padding: 0;
+    }
+
+    td.block {
+      background: #0f172a;
+      color: white;
+    }
+
+    td.block .block-marker {
+      font-size: 0.7rem;
+      color: #e2e8f0;
+    }
+
+    td input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      text-align: center;
+      font-weight: 700;
+      font-size: 1rem;
+      text-transform: uppercase;
+      background: transparent;
+    }
+
+    td input:focus {
+      outline: 2px solid rgba(27, 108, 240, 0.5);
+    }
+
+    .grid-wrapper {
+      max-height: 70vh;
+      overflow: auto;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      background: white;
+    }
+
+    .clue-row {
+      border: 1px solid #e2e8f0;
+      padding: 0.6rem;
+      border-radius: 10px;
+      margin-bottom: 0.55rem;
+      background: #f8fafc;
+    }
+
+    .clue-header {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 700;
+    }
+
+    .clue-header span {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .clue-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.45rem;
+    }
+
+    .small-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .export-area {
+      width: 100%;
+      min-height: 160px;
+      margin-top: 0.75rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+        "Liberation Mono", "Courier New", monospace;
+      border-radius: 12px;
+    }
+
+    .help {
+      margin-top: 0.75rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    @media (max-width: 1040px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Crossword Constructor</h1>
+    <p>
+      Build publishable crossword grids with block toggles, word placement validation,
+      and export options. Add entries, manage clues, and iterate quickly right in the browser.
+    </p>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Grid</h2>
+      <div class="controls" style="margin-bottom: 0.5rem;">
+        <div>
+          <label for="rows">Rows</label>
+          <input type="number" id="rows" min="3" max="25" value="15" />
+        </div>
+        <div>
+          <label for="cols">Columns</label>
+          <input type="number" id="cols" min="3" max="25" value="15" />
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+          <button id="resize">Resize grid</button>
+          <button class="ghost" id="clearGrid" type="button">Clear letters</button>
+        </div>
+      </div>
+
+      <div class="grid-wrapper">
+        <table id="grid"></table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Words &amp; clues</h2>
+      <div class="controls">
+        <div>
+          <label for="startRow">Start row</label>
+          <input type="number" id="startRow" min="1" value="1" />
+        </div>
+        <div>
+          <label for="startCol">Start column</label>
+          <input type="number" id="startCol" min="1" value="1" />
+        </div>
+        <div>
+          <label for="direction">Direction</label>
+          <select id="direction">
+            <option value="across">Across</option>
+            <option value="down">Down</option>
+          </select>
+        </div>
+        <div>
+          <label for="word">Answer</label>
+          <input type="text" id="word" placeholder="e.g., CHEMISTRY" />
+        </div>
+        <div>
+          <label for="clue">Clue</label>
+          <input type="text" id="clue" placeholder="Optional clue" />
+        </div>
+        <button id="placeWord" style="grid-column: span 2; width: fit-content;">
+          Place word
+        </button>
+      </div>
+
+      <h3>Current clue list</h3>
+      <div id="clueList"></div>
+    </section>
+
+    <section class="panel" style="grid-column: span 2;">
+      <h2>Export</h2>
+      <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+        <button id="exportJson">Export as JSON</button>
+        <button class="secondary" id="exportText">Export printable text</button>
+        <button class="ghost" id="copyExport">Copy export</button>
+      </div>
+      <textarea id="exportArea" class="export-area" placeholder="Exports will appear here..."></textarea>
+      <div class="help">
+        <strong>Tips:</strong>
+        <ul>
+          <li>Click a cell to toggle a block. Type directly in a cell to set a letter.</li>
+          <li>Use the form to validate a full answer before it lands in the grid.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let rows = 15;
+    let cols = 15;
+    let grid = [];
+    const clueBank = new Map(); // key: "r,c,dir" -> { clue, answer }
+
+    const gridElement = document.getElementById("grid");
+    const clueList = document.getElementById("clueList");
+    const exportArea = document.getElementById("exportArea");
+
+    function initGrid(r, c) {
+      const next = [];
+      for (let i = 0; i < r; i++) {
+        const row = [];
+        for (let j = 0; j < c; j++) {
+          row.push({ value: existingValue(i, j), block: existingBlock(i, j) });
+        }
+        next.push(row);
+      }
+      rows = r;
+      cols = c;
+      grid = next;
+      renderGrid();
+    }
+
+    function existingValue(r, c) {
+      if (!grid[r] || !grid[r][c]) return "";
+      return grid[r][c].value || "";
+    }
+
+    function existingBlock(r, c) {
+      if (!grid[r] || !grid[r][c]) return false;
+      return grid[r][c].block;
+    }
+
+    function renderGrid() {
+      gridElement.innerHTML = "";
+      for (let r = 0; r < rows; r++) {
+        const tr = document.createElement("tr");
+        for (let c = 0; c < cols; c++) {
+          const cell = grid[r][c];
+          const td = document.createElement("td");
+          td.dataset.row = r;
+          td.dataset.col = c;
+          td.classList.add("cell");
+          td.addEventListener("click", handleCellClick);
+
+          if (cell.block) {
+            td.classList.add("block");
+            const marker = document.createElement("div");
+            marker.className = "block-marker";
+            marker.textContent = "#";
+            td.appendChild(marker);
+          } else {
+            const input = document.createElement("input");
+            input.maxLength = 1;
+            input.value = cell.value;
+            input.addEventListener("input", handleLetterInput);
+            input.addEventListener("click", (e) => e.stopPropagation());
+            td.appendChild(input);
+          }
+          tr.appendChild(td);
+        }
+        gridElement.appendChild(tr);
+      }
+      updateClueList();
+    }
+
+    function handleCellClick(event) {
+      if (event.target.tagName === "INPUT") return;
+      const td = event.currentTarget;
+      const r = Number(td.dataset.row);
+      const c = Number(td.dataset.col);
+      grid[r][c].block = !grid[r][c].block;
+      if (grid[r][c].block) {
+        grid[r][c].value = "";
+      }
+      renderGrid();
+    }
+
+    function handleLetterInput(event) {
+      const input = event.target;
+      const td = input.closest("td");
+      const r = Number(td.dataset.row);
+      const c = Number(td.dataset.col);
+      const char = input.value.slice(-1).toUpperCase();
+      input.value = char;
+      grid[r][c].block = false;
+      grid[r][c].value = char;
+      updateClueList();
+    }
+
+    function placeWord() {
+      const startRow = Number(document.getElementById("startRow").value) - 1;
+      const startCol = Number(document.getElementById("startCol").value) - 1;
+      const direction = document.getElementById("direction").value;
+      const word = document.getElementById("word").value.trim().toUpperCase();
+      const clue = document.getElementById("clue").value.trim();
+
+      if (!word) {
+        alert("Enter an answer to place.");
+        return;
+      }
+      if (startRow < 0 || startCol < 0 || startRow >= rows || startCol >= cols) {
+        alert("Start coordinate is outside the grid.");
+        return;
+      }
+
+      const delta = direction === "across" ? [0, 1] : [1, 0];
+      const endRow = startRow + delta[0] * (word.length - 1);
+      const endCol = startCol + delta[1] * (word.length - 1);
+      if (endRow >= rows || endCol >= cols) {
+        alert("Word would overflow the grid. Adjust the start or length.");
+        return;
+      }
+
+      for (let i = 0; i < word.length; i++) {
+        const r = startRow + delta[0] * i;
+        const c = startCol + delta[1] * i;
+        const cell = grid[r][c];
+        if (cell.block) {
+          alert("Cannot place over a block at " + (r + 1) + "," + (c + 1));
+          return;
+        }
+        if (cell.value && cell.value !== word[i]) {
+          alert(
+            `Letter conflict at ${r + 1},${c + 1}: grid has ${cell.value}, word has ${word[i]}`
+          );
+          return;
+        }
+      }
+
+      for (let i = 0; i < word.length; i++) {
+        const r = startRow + delta[0] * i;
+        const c = startCol + delta[1] * i;
+        grid[r][c].value = word[i];
+        grid[r][c].block = false;
+      }
+
+      const key = `${startRow},${startCol},${direction}`;
+      clueBank.set(key, { clue, answer: word });
+      document.getElementById("word").value = "";
+      document.getElementById("clue").value = "";
+      renderGrid();
+    }
+
+    function generateWords() {
+      const entries = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (grid[r][c].block) continue;
+
+          const startAcross = (c === 0 || grid[r][c - 1].block) && c + 1 < cols && !grid[r][c + 1].block;
+          if (startAcross) {
+            let cc = c;
+            const letters = [];
+            while (cc < cols && !grid[r][cc].block) {
+              letters.push(grid[r][cc].value || "");
+              cc++;
+            }
+            const key = `${r},${c},across`;
+            const saved = clueBank.get(key) || {};
+            entries.push({
+              direction: "Across",
+              key,
+              row: r,
+              col: c,
+              length: letters.length,
+              answer: letters.join(""),
+              clue: saved.clue || "",
+            });
+          }
+
+          const startDown = (r === 0 || grid[r - 1][c].block) && r + 1 < rows && !grid[r + 1][c].block;
+          if (startDown) {
+            let rr = r;
+            const letters = [];
+            while (rr < rows && !grid[rr][c].block) {
+              letters.push(grid[rr][c].value || "");
+              rr++;
+            }
+            const key = `${r},${c},down`;
+            const saved = clueBank.get(key) || {};
+            entries.push({
+              direction: "Down",
+              key,
+              row: r,
+              col: c,
+              length: letters.length,
+              answer: letters.join(""),
+              clue: saved.clue || "",
+            });
+          }
+        }
+      }
+      return entries;
+    }
+
+    function updateClueList() {
+      const words = generateWords();
+      clueList.innerHTML = "";
+      if (!words.length) {
+        clueList.innerHTML = '<p class="small-label">No entries yet. Add words or type into the grid.</p>';
+        return;
+      }
+
+      for (const entry of words) {
+        const row = document.createElement("div");
+        row.className = "clue-row";
+
+        const header = document.createElement("div");
+        header.className = "clue-header";
+        header.innerHTML = `
+          <div>${entry.direction}</div>
+          <span>r${entry.row + 1}, c${entry.col + 1}</span>
+          <span>${entry.length} letters</span>
+          <span class="small-label">${entry.answer || "(fill in)"}</span>
+        `;
+        row.appendChild(header);
+
+        const clueGrid = document.createElement("div");
+        clueGrid.className = "clue-grid";
+
+        const clueBox = document.createElement("div");
+        clueBox.innerHTML = `
+          <label class="small-label">Clue</label>
+          <input type="text" value="${entry.clue}" />
+        `;
+        clueBox.querySelector("input").addEventListener("input", (e) => {
+          const saved = clueBank.get(entry.key) || {};
+          clueBank.set(entry.key, { clue: e.target.value, answer: saved.answer || entry.answer });
+        });
+        clueGrid.appendChild(clueBox);
+
+        const answerBox = document.createElement("div");
+        answerBox.innerHTML = `
+          <label class="small-label">Answer snapshot</label>
+          <input type="text" value="${entry.answer}" readonly />
+        `;
+        clueGrid.appendChild(answerBox);
+
+        row.appendChild(clueGrid);
+        clueList.appendChild(row);
+      }
+    }
+
+    function exportJson() {
+      const words = generateWords();
+      const payload = {
+        size: { rows, cols },
+        grid: grid.map((row) => row.map((cell) => ({ block: cell.block, value: cell.value }))),
+        clues: words.map((w) => ({
+          direction: w.direction,
+          row: w.row,
+          col: w.col,
+          length: w.length,
+          clue: w.clue,
+          answer: w.answer,
+        })),
+      };
+      exportArea.value = JSON.stringify(payload, null, 2);
+    }
+
+    function exportText() {
+      const words = generateWords();
+      const gridLines = grid
+        .map((row) =>
+          row
+            .map((cell) => {
+              if (cell.block) return "#";
+              return cell.value ? cell.value : ".";
+            })
+            .join(" ")
+        )
+        .join("\n");
+
+      const clueLines = words
+        .map((w) => `(${w.direction[0]}) ${w.clue || ""} [${w.length}] ${w.answer}`)
+        .join("\n");
+
+      exportArea.value = `Grid (rows: ${rows}, cols: ${cols})\n${gridLines}\n\nClues\n${clueLines}`;
+    }
+
+    function copyExport() {
+      if (!exportArea.value.trim()) {
+        alert("Nothing to copy yet. Export JSON or text first.");
+        return;
+      }
+      navigator.clipboard
+        .writeText(exportArea.value)
+        .then(() => alert("Export copied to clipboard."))
+        .catch(() => alert("Clipboard is unavailable in this browser."));
+    }
+
+    document.getElementById("resize").addEventListener("click", () => {
+      const r = Number(document.getElementById("rows").value);
+      const c = Number(document.getElementById("cols").value);
+      if (r < 3 || c < 3 || r > 25 || c > 25) {
+        alert("Choose a grid between 3x3 and 25x25.");
+        return;
+      }
+      initGrid(r, c);
+    });
+
+    document.getElementById("placeWord").addEventListener("click", placeWord);
+    document.getElementById("exportJson").addEventListener("click", exportJson);
+    document.getElementById("exportText").addEventListener("click", exportText);
+    document.getElementById("copyExport").addEventListener("click", copyExport);
+    document.getElementById("clearGrid").addEventListener("click", () => {
+      for (const row of grid) {
+        for (const cell of row) {
+          if (!cell.block) cell.value = "";
+        }
+      }
+      renderGrid();
+    });
+
+    initGrid(rows, cols);
+  </script>
+</body>
+</html>
